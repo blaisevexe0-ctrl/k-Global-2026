@@ -7,9 +7,6 @@ import { Alert, Field } from '../../components/UI.jsx';
 
 const PROVIDER_ICON = {
   google: 'G',
-  apple: '',
-  discord: 'D',
-  tiktok: '♪',
 };
 
 export default function Login() {
