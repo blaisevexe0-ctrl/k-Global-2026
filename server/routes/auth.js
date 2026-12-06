@@ -229,11 +229,6 @@ router.get('/oauth/:provider/start', (req, res) => {
     state,
   });
   if (key === 'google') params.set('access_type', 'online');
-  if (key === 'apple') params.set('response_mode', 'form_post');
-  if (key === 'tiktok') {
-    params.set('client_key', provider.clientId);
-    params.delete('client_id');
-  }
   return res.redirect(`${provider.authorizeUrl}?${params.toString()}`);
 });
 
@@ -243,12 +238,8 @@ async function exchangeCode(provider, code, uri) {
     code,
     redirect_uri: uri,
   });
-  if (provider.clientId && !provider.authorizeUrl.includes('tiktok')) body.set('client_id', provider.clientId);
+  body.set('client_id', provider.clientId);
   body.set('client_secret', provider.clientSecret);
-  if (provider.authorizeUrl.includes('tiktok')) {
-    body.delete('client_id');
-    body.set('client_key', provider.clientId);
-  }
   const response = await fetch(provider.tokenUrl, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
@@ -258,20 +249,7 @@ async function exchangeCode(provider, code, uri) {
   return response.json();
 }
 
-async function fetchProfile(key, provider, token) {
-  if (key === 'apple') {
-    const payload = JSON.parse(Buffer.from(String(token.id_token || '').split('.')[1] || '', 'base64').toString('utf8'));
-    return { sub: payload.sub, email: payload.email, name: '' };
-  }
-  if (key === 'tiktok') {
-    const response = await fetch(
-      `${provider.userInfoUrl}?fields=open_id,union_id,avatar_url,display_name`,
-      { headers: { authorization: `Bearer ${token.access_token}` } },
-    );
-    const data = await response.json();
-    const user = data?.data?.user || {};
-    return { sub: user.open_id, email: '', name: user.display_name || '', avatar: user.avatar_url || '' };
-  }
+async function fetchProfile(provider, token) {
   const response = await fetch(provider.userInfoUrl, {
     headers: { authorization: `Bearer ${token.access_token}` },
   });
@@ -281,7 +259,7 @@ async function fetchProfile(key, provider, token) {
     sub: data.sub || data.id,
     email: data.email || '',
     name: data.name || data.global_name || data.username || '',
-    avatar: data.picture || (data.avatar ? `https://cdn.discordapp.com/avatars/${data.id}/${data.avatar}.png` : ''),
+    avatar: data.picture || '',
     verified: data.verified_email ?? data.verified ?? false,
   };
 }
@@ -298,7 +276,7 @@ router.get('/oauth/:provider/callback', async (req, res) => {
     if (!code) return fail('The provider did not return an authorization code.');
 
     const token = await exchangeCode(provider, code, redirectUri(req, key));
-    const profile = await fetchProfile(key, provider, token);
+    const profile = await fetchProfile(provider, token);
     const email = normalizeEmail(profile.email) || `${key}_${profile.sub}@oauth.k-global.local`;
 
     let user = await one('select * from profiles where lower(email) = $1', [email]);
