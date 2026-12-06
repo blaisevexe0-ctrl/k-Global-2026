@@ -111,22 +111,22 @@ try {
   const admin = makeJar();
 
   // Public content
-  const bootstrap = await call(null, 'GET', '/api/public/bootstrap');
+  const bootstrap = await call(null, 'GET', '/api/bootstrap');
   assert('bootstrap returns site settings', bootstrap.status === 200 && Boolean(bootstrap.json?.settings?.siteName),
     `status ${bootstrap.status}`);
   assert('bootstrap exposes homepage sections', Array.isArray(bootstrap.json?.sections) && bootstrap.json.sections.length > 0);
 
-  const auditions = await call(null, 'GET', '/api/public/auditions');
+  const auditions = await call(null, 'GET', '/api/auditions');
   assert('auditions listing responds', auditions.status === 200 && Array.isArray(auditions.json?.auditions));
   assert('audition filters include categories', Array.isArray(auditions.json?.filters?.categories));
 
-  const news = await call(null, 'GET', '/api/public/news');
-  assert('news listing responds', news.status === 200 && Array.isArray(news.json?.news));
+  const news = await call(null, 'GET', '/api/news');
+  assert('news listing responds', news.status === 200 && Array.isArray(news.json?.articles) && news.json.articles.length > 0);
 
-  const artists = await call(null, 'GET', '/api/public/artists');
+  const artists = await call(null, 'GET', '/api/artists');
   assert('artists listing responds', artists.status === 200 && Array.isArray(artists.json?.artists));
 
-  const faqs = await call(null, 'GET', '/api/public/faqs');
+  const faqs = await call(null, 'GET', '/api/faqs');
   assert('faq listing responds', faqs.status === 200 && Array.isArray(faqs.json?.faqs));
 
   // Registration + applicant role
@@ -196,7 +196,7 @@ try {
     listedAuditions.status === 200 && listedAuditions.json.auditions.some((a) => a.id === auditionId));
 
   // Application submission with media
-  const submit = await call(applicant, 'POST', '/api/applicant/applications', {
+  const submit = await call(applicant, 'POST', '/api/me/applications', {
     form: mediaForm(
       {
         auditionId,
@@ -225,7 +225,7 @@ try {
   assert('submitted application starts in submitted status', submit.json?.application?.status === 'submitted',
     String(submit.json?.application?.status));
 
-  const duplicate = await call(applicant, 'POST', '/api/applicant/applications', {
+  const duplicate = await call(applicant, 'POST', '/api/me/applications', {
     form: mediaForm(
       {
         auditionId,
@@ -248,10 +248,10 @@ try {
   });
   assert('duplicate application is rejected', duplicate.status === 409, `status ${duplicate.status}`);
 
-  const mine = await call(applicant, 'GET', '/api/applicant/applications');
+  const mine = await call(applicant, 'GET', '/api/me/applications');
   assert('applicant sees own application', mine.status === 200 && mine.json.applications.some((a) => a.id === applicationId));
 
-  const detail = await call(applicant, 'GET', `/api/applicant/applications/${applicationId}`);
+  const detail = await call(applicant, 'GET', `/api/me/applications/${applicationId}`);
   assert('applicant application detail includes media', detail.status === 200 && Array.isArray(detail.json?.application?.media)
     && detail.json.application.media.length === 3, `media ${detail.json?.application?.media?.length}`);
 
@@ -270,13 +270,13 @@ try {
   });
   assert('admin can update application status', statusUpdate.status === 200, `status ${statusUpdate.status} ${statusUpdate.text.slice(0, 160)}`);
 
-  const afterReview = await call(applicant, 'GET', `/api/applicant/applications/${applicationId}`);
+  const afterReview = await call(applicant, 'GET', `/api/me/applications/${applicationId}`);
   assert('applicant sees updated status', afterReview.json?.application?.status === 'shortlisted',
     String(afterReview.json?.application?.status));
   assert('status history records the change',
     Array.isArray(afterReview.json?.application?.history) && afterReview.json.application.history.some((h) => h.status === 'shortlisted'));
 
-  const notifications = await call(applicant, 'GET', '/api/applicant/notifications');
+  const notifications = await call(applicant, 'GET', '/api/me/notifications');
   assert('applicant receives a status notification', notifications.status === 200 && notifications.json.notifications.length > 0);
 
   // Content management
@@ -299,7 +299,7 @@ try {
   });
   assert('admin can create an artist profile', [200, 201].includes(artist.status), `status ${artist.status}`);
 
-  const contact = await call(null, 'POST', '/api/public/contact', {
+  const contact = await call(null, 'POST', '/api/contact', {
     body: { name: 'Visitor', email: 'visitor@example.com', subject: 'Question', message: 'How do I apply?' },
   });
   assert('contact form accepts a message', [200, 201].includes(contact.status), `status ${contact.status} ${contact.text.slice(0, 120)}`);
