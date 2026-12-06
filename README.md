@@ -13,7 +13,7 @@ K-GLOBAL ENTERTAINMENT. Editorial black/white/charcoal design, responsive from 3
 | Front end | React 19 + Vite 8 + React Router 7 (single-page app, `src/`) |
 | API | Express 5 on Node (`server/`) |
 | Database | PostgreSQL — embedded PGlite by default, or a real Postgres/Supabase instance via `DATABASE_URL` |
-| Auth | First-party email/password with bcrypt + signed HttpOnly session cookies, plus real OAuth 2.0 authorization-code flows for Google, Apple, Discord and TikTok |
+| Auth | First-party email/password with bcrypt + signed HttpOnly session cookies, plus a real OAuth 2.0 authorization-code flow for Google |
 | Uploads | Multer; applicant media is stored privately and streamed only to its owner or an admin |
 | Container | Alpine multi-stage image, non-root user, port 3000 |
 
@@ -63,14 +63,11 @@ Each provider needs its client credentials. Buttons appear enabled only for conf
 | Provider | Variables |
 | --- | --- |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
-| Apple | `APPLE_CLIENT_ID`, `APPLE_CLIENT_SECRET` |
-| Discord | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` |
-| TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` |
 
 Register this callback URL in each provider's developer console (exact host must match):
 
 ```
-https://<your-domain>/api/auth/oauth/<google|apple|discord|tiktok>/callback
+https://<your-domain>/api/auth/oauth/google/callback
 ```
 
 The API also prints the exact URL to register and the missing variable names at
