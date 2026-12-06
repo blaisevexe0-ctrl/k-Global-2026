@@ -271,7 +271,7 @@ async function connectPostgres() {
     connectionString: DATABASE_URL,
     ssl: /supabase|amazonaws|neon|render|sslmode=require/i.test(DATABASE_URL) ? { rejectUnauthorized: false } : undefined,
     max: 8,
-    connectionTimeoutMillis: 15000,
+    connectionTimeoutMillis: 8000,
     idleTimeoutMillis: 30000,
     allowExitOnIdle: true,
   });
@@ -290,7 +290,34 @@ async function connectPostgres() {
  * without credentials; the app keeps serving on the embedded database rather
  * than crashing the container into an HTTP 503.
  */
+let ready = false;
+let readyResolve = null;
+const readyPromise = new Promise((resolve) => { readyResolve = resolve; });
+
+/** Resolves once the storage layer has finished booting, in either mode. */
+export const dbReady = () => readyPromise;
+
+/**
+ * Boots the storage layer.
+ *
+ * The HTTP listener must never wait for this: hosting probes the port while a
+ * remote database may still be connecting, so a slow or unreachable Postgres
+ * host would otherwise keep the port closed and fail the rollout. Requests
+ * that need the database await `readyPromise` instead.
+ */
 export async function initDb() {
+  try {
+    return await bootStorage();
+  } finally {
+    ready = true;
+    if (readyResolve) {
+      readyResolve();
+      readyResolve = null;
+    }
+  }
+}
+
+async function bootStorage() {
   if (DATABASE_URL) {
     let lastError = null;
     for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -333,12 +360,14 @@ export const dbMode = () => mode;
 /** Storage status for logs and the health endpoint. Never includes credentials. */
 export const dbStatus = () => ({
   mode,
+  ready,
   configured: Boolean(DATABASE_URL),
   target: dbTarget(),
   warning: dbWarning,
 });
 
 export async function q(text, params = []) {
+  await readyPromise;
   const result = await driver.query(text, params);
   return result.rows || [];
 }
@@ -349,6 +378,7 @@ export async function one(text, params = []) {
 }
 
 export async function exec(sql) {
+  await readyPromise;
   return driver.exec(sql);
 }
 

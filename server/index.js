@@ -69,9 +69,10 @@ app.get('/api/health', (_req, res) => {
   const status = dbStatus();
   res.json({
     ok: true,
-    database: status.mode,
-    persistentDatabase: status.mode === 'postgres',
-    degraded: Boolean(status.warning),
+    ready: status.ready,
+    database: status.ready ? status.mode : 'initializing',
+    persistentDatabase: status.ready && status.mode === 'postgres',
+    degraded: status.ready && Boolean(status.warning),
     email: MAIL_CONFIGURED,
     adminEmail: ADMIN_EMAIL,
     time: new Date().toISOString(),
@@ -107,20 +108,29 @@ if (fs.existsSync(distDir)) {
   app.get('/', (_req, res) => res.type('text').send('K-GLOBAL API running. Build the client with `npm run build`.'));
 }
 
-await initDb();
-
 app.listen(PORT, '0.0.0.0', () => {
-  const status = dbStatus();
-  console.log(`K-GLOBAL AUDITION listening on http://0.0.0.0:${PORT} (db: ${status.mode})`);
-  if (status.mode === 'postgres') {
-    console.log(`[data] Durable Postgres storage in use: ${status.target}`);
-  } else if (status.warning) {
-    console.error('[data] DEGRADED: DATABASE_URL is set but the connection failed — serving from the embedded database.');
-  } else {
-    console.warn('[data] Embedded database in use. Set DATABASE_URL (Supabase Postgres) for durable storage.');
-  }
+  // Bind the port before touching the database. Hosting probes this port while
+  // a remote Postgres host may still be connecting; waiting here kept the port
+  // closed and made the rollout look like a failed environment confirmation.
+  console.log(`K-GLOBAL AUDITION listening on http://0.0.0.0:${PORT} (storage: initializing)`);
   console.log('[admin] authorized administrator:', ADMIN_EMAIL);
   for (const provider of oauthSummary()) {
     if (!provider.configured) console.log(`[oauth] ${provider.label} not configured — needs ${provider.envNames.join(', ')}`);
   }
 });
+
+initDb()
+  .then(() => {
+    const status = dbStatus();
+    console.log(`[data] storage ready: ${status.mode}`);
+    if (status.mode === 'postgres') {
+      console.log(`[data] Durable Postgres storage in use: ${status.target}`);
+    } else if (status.warning) {
+      console.error('[data] DEGRADED: DATABASE_URL is set but the connection failed — serving from the embedded database.');
+    } else {
+      console.warn('[data] Embedded database in use. Set DATABASE_URL (Supabase Postgres) for durable storage.');
+    }
+  })
+  .catch((err) => {
+    console.error('[data] storage initialization failed:', err?.message || err);
+  });
