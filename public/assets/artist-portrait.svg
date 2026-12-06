@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img" aria-label="ARTISTS">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0b0c"/><stop offset=".55" stop-color="#1a1b1e"/><stop offset="1" stop-color="#2c2e32"/></linearGradient>
+<radialGradient id="a" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#b98a4b" stop-opacity=".42"/><stop offset="1" stop-color="#b98a4b" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="900" height="1200" fill="url(#g)"/>
+<circle cx="558" cy="360" r="660" fill="url(#a)"/>
+<circle cx="342" cy="840" r="360" fill="#b98a4b" opacity=".07"/>
+<g stroke="#b98a4b" stroke-opacity=".38" stroke-width="1">
+<line x1="0" y1="840" x2="900" y2="600"/>
+<line x1="0" y1="906" x2="900" y2="666.0000000000001"/>
+</g>
+<rect x="54" y="108" width="19.799999999999997" height="8.4" fill="#b98a4b"/>
+<text x="54" y="1086" fill="#f1f2f4" fill-opacity=".55" font-family="Helvetica,Arial,sans-serif" font-size="50" letter-spacing="13">ARTISTS</text>
+</svg>

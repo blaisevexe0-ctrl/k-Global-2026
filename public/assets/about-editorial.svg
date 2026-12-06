@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="ABOUT K-GLOBAL">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0b0c"/><stop offset=".55" stop-color="#1a1b1e"/><stop offset="1" stop-color="#2c2e32"/></linearGradient>
+<radialGradient id="a" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#b98a4b" stop-opacity=".42"/><stop offset="1" stop-color="#b98a4b" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="900" fill="url(#g)"/>
+<circle cx="360" cy="648" r="495.00000000000006" fill="url(#a)"/>
+<circle cx="840" cy="252.00000000000003" r="270" fill="#b98a4b" opacity=".07"/>
+<g stroke="#b98a4b" stroke-opacity=".38" stroke-width="1">
+<line x1="0" y1="630" x2="1200" y2="450"/>
+<line x1="0" y1="679.5" x2="1200" y2="499.50000000000006"/>
+</g>
+<rect x="72" y="81" width="26.4" height="6.3" fill="#b98a4b"/>
+<text x="72" y="814.5" fill="#f1f2f4" fill-opacity=".55" font-family="Helvetica,Arial,sans-serif" font-size="38" letter-spacing="10">ABOUT K-GLOBAL</text>
+</svg>
