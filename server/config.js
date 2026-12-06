@@ -68,7 +68,10 @@ export const STATUS_LABELS = {
 
 export const TALENT_CATEGORIES = ['Vocal', 'Rap', 'Dance', 'Acting', 'Modeling', 'Other Talent'];
 
-/** OAuth providers — every one is a real authorisation-code flow, enabled only when configured. */
+/**
+ * OAuth providers — a real authorisation-code flow, enabled only when configured.
+ * Google is the only supported social provider; email/password is the primary method.
+ */
 export const OAUTH_PROVIDERS = {
   google: {
     label: 'Google',
@@ -79,35 +82,6 @@ export const OAUTH_PROVIDERS = {
     userInfoUrl: 'https://openidconnect.googleapis.com/v1/userinfo',
     scope: 'openid email profile',
     envNames: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
-  },
-  discord: {
-    label: 'Discord',
-    clientId: process.env.DISCORD_CLIENT_ID || '',
-    clientSecret: process.env.DISCORD_CLIENT_SECRET || '',
-    authorizeUrl: 'https://discord.com/oauth2/authorize',
-    tokenUrl: 'https://discord.com/api/oauth2/token',
-    userInfoUrl: 'https://discord.com/api/users/@me',
-    scope: 'identify email',
-    envNames: ['DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET'],
-  },
-  apple: {
-    label: 'Apple',
-    clientId: process.env.APPLE_CLIENT_ID || '',
-    clientSecret: process.env.APPLE_CLIENT_SECRET || '',
-    authorizeUrl: 'https://appleid.apple.com/auth/authorize',
-    tokenUrl: 'https://appleid.apple.com/auth/token',
-    scope: 'name email',
-    envNames: ['APPLE_CLIENT_ID', 'APPLE_CLIENT_SECRET'],
-  },
-  tiktok: {
-    label: 'TikTok',
-    clientId: process.env.TIKTOK_CLIENT_KEY || '',
-    clientSecret: process.env.TIKTOK_CLIENT_SECRET || '',
-    authorizeUrl: 'https://www.tiktok.com/v2/auth/authorize/',
-    tokenUrl: 'https://open.tiktokapis.com/v2/oauth/token/',
-    userInfoUrl: 'https://open.tiktokapis.com/v2/user/info/',
-    scope: 'user.info.basic,user.info.profile',
-    envNames: ['TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET'],
   },
 };
 
