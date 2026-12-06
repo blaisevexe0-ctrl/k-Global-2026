@@ -5,6 +5,7 @@ import { PUBLIC_UPLOAD_DIR, APPLICATION_STATUSES } from '../config.js';
 import { getSettings, insert, jsonParse, newId, one, q, saveSettings, update } from '../db.js';
 import { requireAdmin, rolesFor, sanitizeUser, hashPassword } from '../auth.js';
 import { assetUpload, validateUpload } from '../upload.js';
+import { dateOnly } from './public.js';
 
 const router = Router();
 router.use(requireAdmin);
@@ -194,8 +195,8 @@ router.get('/auditions', async (_req, res) => {
       requirements: a.requirements,
       eligibility: a.eligibility,
       instructions: a.instructions,
-      openingDate: a.opening_date ? String(a.opening_date).slice(0, 10) : '',
-      closingDate: a.closing_date ? String(a.closing_date).slice(0, 10) : '',
+      openingDate: dateOnly(a.opening_date),
+      closingDate: dateOnly(a.closing_date),
       featuredImage: a.featured_image,
       status: a.status,
       featured: Boolean(a.featured),

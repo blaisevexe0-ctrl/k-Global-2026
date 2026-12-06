@@ -5,7 +5,7 @@ import { PRIVATE_UPLOAD_DIR } from '../config.js';
 import { insert, newId, one, q, update } from '../db.js';
 import { hashPassword, requireAuth, sanitizeUser, rolesFor, verifyPassword, passwordProblem } from '../auth.js';
 import { applicationUpload, validateUpload } from '../upload.js';
-import { auditionState } from './public.js';
+import { auditionState, dateOnly } from './public.js';
 
 const router = Router();
 
@@ -33,7 +33,7 @@ function shapeApplication(row, media = [], history = []) {
     status: row.status,
     fullName: row.full_name,
     stageName: row.stage_name,
-    dateOfBirth: row.date_of_birth ? String(row.date_of_birth).slice(0, 10) : '',
+    dateOfBirth: dateOnly(row.date_of_birth),
     gender: row.gender,
     nationality: row.nationality,
     country: row.country,
