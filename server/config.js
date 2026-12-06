@@ -113,6 +113,16 @@ export const OAUTH_PROVIDERS = {
 
 export const MAIL_CONFIGURED = Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM);
 
+/** Which social providers have real credentials; used for startup diagnostics and the login UI. */
+export function oauthSummary() {
+  return Object.entries(OAUTH_PROVIDERS).map(([key, provider]) => ({
+    key,
+    label: provider.label,
+    configured: Boolean(provider.clientId && provider.clientSecret),
+    envNames: provider.envNames,
+  }));
+}
+
 export function publicBaseUrl(req) {
   if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/$/, '');
   const proto = req?.headers['x-forwarded-proto']?.split(',')[0] || req?.protocol || 'http';
