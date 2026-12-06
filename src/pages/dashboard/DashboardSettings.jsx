@@ -19,7 +19,7 @@ export default function DashboardSettings() {
       return;
     }
     try {
-      await api('/applicant/password', {
+      await api('/me/password', {
         method: 'POST',
         body: { currentPassword: form.currentPassword, newPassword: form.newPassword },
       });

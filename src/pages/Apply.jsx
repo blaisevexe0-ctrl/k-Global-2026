@@ -59,7 +59,7 @@ export default function Apply() {
   const fileInputs = useRef({});
 
   useEffect(() => {
-    api('/public/auditions?status=open')
+    api('/auditions?status=open')
       .then((data) => {
         setAuditions(data.auditions || []);
         const requested = params.get('audition');
@@ -68,7 +68,7 @@ export default function Apply() {
         }
       })
       .catch((err) => setError(err.message));
-    api('/applicant/applications')
+    api('/me/applications')
       .then((data) => setExisting(data.applications || []))
       .catch(() => setExisting([]));
   }, [params]);
@@ -157,7 +157,7 @@ export default function Apply() {
     Object.entries(form).forEach(([key, value]) => body.append(key, value));
     Object.entries(files).forEach(([key, file]) => body.append(key, file));
     try {
-      const data = await uploadWithProgress('/applicant/applications', body, setProgress);
+      const data = await uploadWithProgress('/me/applications', body, setProgress);
       navigate(`/dashboard/applications/${data.application.id}?submitted=1`, { replace: true });
     } catch (err) {
       if (err.payload?.code === 'duplicate_application') {

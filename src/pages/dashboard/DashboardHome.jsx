@@ -12,7 +12,7 @@ export default function DashboardHome() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([api('/applicant/applications'), api('/applicant/notifications')])
+    Promise.all([api('/me/applications'), api('/me/notifications')])
       .then(([apps, notes]) => {
         setData({ applications: apps.applications || [], notifications: (notes.notifications || []).slice(0, 5) });
       })

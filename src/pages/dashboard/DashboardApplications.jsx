@@ -13,7 +13,7 @@ export default function DashboardApplications() {
   const [filter, setFilter] = useState('all');
 
   useEffect(() => {
-    api('/applicant/applications')
+    api('/me/applications')
       .then((data) => setApplications(data.applications || []))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));

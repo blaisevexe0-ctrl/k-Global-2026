@@ -10,7 +10,7 @@ export default function DashboardNotifications() {
   const [error, setError] = useState('');
 
   const load = () =>
-    api('/applicant/notifications')
+    api('/me/notifications')
       .then((data) => setItems(data.notifications || []))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -21,7 +21,7 @@ export default function DashboardNotifications() {
 
   const markAll = async () => {
     try {
-      await api('/applicant/notifications/read', { method: 'POST', body: {} });
+      await api('/me/notifications/read', { method: 'POST', body: {} });
       setItems((prev) => prev.map((item) => ({ ...item, read: true })));
     } catch (err) {
       setError(err.message);
