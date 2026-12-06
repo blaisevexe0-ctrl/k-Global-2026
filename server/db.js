@@ -4,6 +4,7 @@ import { DATABASE_URL, DB_DIR, AUDITION_CATEGORIES } from './config.js';
 
 let driver = null;
 let mode = 'embedded';
+let dbWarning = null;
 
 const SCHEMA = `
 create table if not exists profiles (
@@ -232,33 +233,110 @@ create table if not exists media_assets (
 
 export const newId = () => crypto.randomUUID();
 
+/** Connection target for logs: host, port and database only — never credentials. */
+export function dbTarget() {
+  if (!DATABASE_URL) return 'embedded (in-container)';
+  try {
+    const url = new URL(DATABASE_URL);
+    return `${url.hostname}:${url.port || 5432}${url.pathname}`;
+  } catch {
+    return 'configured, unparsable URL';
+  }
+}
+
+/** Removes the connection string, password and username from anything we log. */
+function redact(message) {
+  let text = String(message ?? '');
+  if (!DATABASE_URL) return text;
+  text = text.split(DATABASE_URL).join('[connection string hidden]');
+  try {
+    const { password, username } = new URL(DATABASE_URL);
+    for (const secret of [password, password && encodeURIComponent(password)]) {
+      if (secret && secret.length >= 3) text = text.split(secret).join('***');
+    }
+    if (username && username.length >= 3 && username !== 'postgres') {
+      text = text.split(username).join('***');
+    }
+  } catch {
+    // Unparsable URL: nothing further to strip.
+  }
+  return text;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function connectPostgres() {
+  const { default: pg } = await import('pg');
+  const pool = new pg.Pool({
+    connectionString: DATABASE_URL,
+    ssl: /supabase|amazonaws|neon|render|sslmode=require/i.test(DATABASE_URL) ? { rejectUnauthorized: false } : undefined,
+    max: 8,
+    connectionTimeoutMillis: 15000,
+    idleTimeoutMillis: 30000,
+    allowExitOnIdle: true,
+  });
+  pool.on('error', (err) => console.error('[db] idle client error:', redact(err.message)));
+  const client = await pool.connect();
+  client.release();
+  return pool;
+}
+
+/**
+ * Boots the storage layer.
+ *
+ * When DATABASE_URL is set the app connects to Postgres, applies the schema
+ * (idempotent `create table if not exists` only — existing rows are untouched)
+ * and seeds first-run content. A broken connection is retried, then reported
+ * without credentials; the app keeps serving on the embedded database rather
+ * than crashing the container into an HTTP 503.
+ */
 export async function initDb() {
   if (DATABASE_URL) {
-    const { default: pg } = await import('pg');
-    const pool = new pg.Pool({
-      connectionString: DATABASE_URL,
-      ssl: /supabase|amazonaws|neon|render/i.test(DATABASE_URL) ? { rejectUnauthorized: false } : undefined,
-      max: 8,
-    });
-    driver = {
-      query: (text, params = []) => pool.query(text, params),
-      exec: (sql) => pool.query(sql),
-    };
-    mode = 'postgres';
-  } else {
-    const db = await PGlite.create({ dataDir: DB_DIR });
-    driver = {
-      query: (text, params = []) => db.query(text, params),
-      exec: (sql) => db.exec(sql),
-    };
-    mode = 'embedded';
+    let lastError = null;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        const pool = await connectPostgres();
+        driver = {
+          query: (text, params = []) => pool.query(text, params),
+          exec: (sql) => pool.query(sql),
+        };
+        await driver.exec(SCHEMA);
+        await seed();
+        mode = 'postgres';
+        dbWarning = null;
+        console.log(`[db] Postgres connected: ${dbTarget()}`);
+        return mode;
+      } catch (err) {
+        lastError = err;
+        console.error(`[db] Postgres attempt ${attempt}/3 failed: ${redact(err.message)}`);
+        if (attempt < 3) await sleep(1500 * attempt);
+      }
+    }
+    dbWarning = redact(lastError?.message || 'unknown error');
+    console.error('[db] Falling back to the embedded database so the site stays online.');
+    console.error('[db] WARNING: data written now lives in the container and will not survive a restart.');
   }
+
+  const db = await PGlite.create({ dataDir: DB_DIR });
+  driver = {
+    query: (text, params = []) => db.query(text, params),
+    exec: (sql) => db.exec(sql),
+  };
+  mode = 'embedded';
   await driver.exec(SCHEMA);
   await seed();
   return mode;
 }
 
 export const dbMode = () => mode;
+
+/** Storage status for logs and the health endpoint. Never includes credentials. */
+export const dbStatus = () => ({
+  mode,
+  configured: Boolean(DATABASE_URL),
+  target: dbTarget(),
+  warning: dbWarning,
+});
 
 export async function q(text, params = []) {
   const result = await driver.query(text, params);
