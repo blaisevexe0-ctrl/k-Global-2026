@@ -17,7 +17,7 @@ import {
   DATABASE_URL,
   oauthSummary,
 } from './config.js';
-import { initDb, dbMode } from './db.js';
+import { initDb, dbStatus } from './db.js';
 import { attachUser, requireAdmin } from './auth.js';
 import authRoutes from './routes/auth.js';
 import publicRoutes from './routes/public.js';
@@ -66,10 +66,12 @@ app.use('/uploads/public', express.static(PUBLIC_UPLOAD_DIR, {
 app.use(attachUser);
 
 app.get('/api/health', (_req, res) => {
+  const status = dbStatus();
   res.json({
     ok: true,
-    database: dbMode(),
-    persistentDatabase: Boolean(DATABASE_URL),
+    database: status.mode,
+    persistentDatabase: status.mode === 'postgres',
+    degraded: Boolean(status.warning),
     email: MAIL_CONFIGURED,
     adminEmail: ADMIN_EMAIL,
     time: new Date().toISOString(),
@@ -108,8 +110,13 @@ if (fs.existsSync(distDir)) {
 await initDb();
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`K-GLOBAL AUDITION listening on http://0.0.0.0:${PORT} (db: ${dbMode()})`);
-  if (!DATABASE_URL) {
+  const status = dbStatus();
+  console.log(`K-GLOBAL AUDITION listening on http://0.0.0.0:${PORT} (db: ${status.mode})`);
+  if (status.mode === 'postgres') {
+    console.log(`[data] Durable Postgres storage in use: ${status.target}`);
+  } else if (status.warning) {
+    console.error('[data] DEGRADED: DATABASE_URL is set but the connection failed — serving from the embedded database.');
+  } else {
     console.warn('[data] Embedded database in use. Set DATABASE_URL (Supabase Postgres) for durable storage.');
   }
   console.log('[admin] authorized administrator:', ADMIN_EMAIL);
