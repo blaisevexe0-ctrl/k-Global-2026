@@ -8,16 +8,31 @@ const router = Router();
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/**
+ * Normalise a PostgreSQL `date` value to `YYYY-MM-DD`.
+ * The driver returns date columns as Date objects, whose default string form
+ * ("Sat Dec 05 2026 ...") is not comparable with ISO dates.
+ */
+export function dateOnly(value) {
+  if (!value) return '';
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString().slice(0, 10);
+  const str = String(value);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (iso) return iso[0];
+  const parsed = new Date(str);
+  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+}
+
 export function auditionState(audition) {
-  const closed = audition.closing_date ? String(audition.closing_date).slice(0, 10) < today() : false;
-  const notOpenYet = audition.opening_date ? String(audition.opening_date).slice(0, 10) > today() : false;
-  const open = audition.status === 'published' && audition.application_open && !closed && !notOpenYet;
+  const closing = dateOnly(audition.closing_date);
+  const opening = dateOnly(audition.opening_date);
+  const closed = closing ? closing < today() : false;
+  const notOpenYet = opening ? opening > today() : false;
+  const open = audition.status === 'published' && Boolean(audition.application_open) && !closed && !notOpenYet;
   return {
     isOpen: open,
     phase: closed ? 'closed' : notOpenYet ? 'upcoming' : open ? 'open' : 'closed',
-    daysLeft: audition.closing_date
-      ? Math.max(0, Math.ceil((new Date(audition.closing_date).getTime() - Date.now()) / 86_400_000))
-      : null,
+    daysLeft: closing ? Math.max(0, Math.ceil((new Date(closing).getTime() - Date.now()) / 86_400_000)) : null,
   };
 }
 
@@ -33,8 +48,8 @@ function shapeAudition(row) {
     requirements: row.requirements,
     eligibility: row.eligibility,
     instructions: row.instructions,
-    openingDate: row.opening_date ? String(row.opening_date).slice(0, 10) : '',
-    closingDate: row.closing_date ? String(row.closing_date).slice(0, 10) : '',
+    openingDate: dateOnly(row.opening_date),
+    closingDate: dateOnly(row.closing_date),
     image: row.featured_image || '/assets/audition-stage.svg',
     status: row.status,
     featured: Boolean(row.featured),
