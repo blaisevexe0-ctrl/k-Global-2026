@@ -366,15 +366,24 @@ export const dbStatus = () => ({
   warning: dbWarning,
 });
 
-export async function q(text, params = []) {
-  await readyPromise;
+async function rawQuery(text, params = []) {
   const result = await driver.query(text, params);
   return result.rows || [];
 }
 
-export async function one(text, params = []) {
-  const rows = await q(text, params);
+async function rawOne(text, params = []) {
+  const rows = await rawQuery(text, params);
   return rows[0] || null;
+}
+
+export async function q(text, params = []) {
+  await readyPromise;
+  return rawQuery(text, params);
+}
+
+export async function one(text, params = []) {
+  await readyPromise;
+  return rawOne(text, params);
 }
 
 export async function exec(sql) {
@@ -729,18 +738,20 @@ const SEED_FAQS = [
 ];
 
 async function seed() {
-  const seeded = await one("select value from site_settings where key = 'seeded'");
+  // Uses the ungated helpers: the exported ones wait for readiness, which this
+  // very function is what completes.
+  const seeded = await rawOne("select value from site_settings where key = 'seeded'");
   if (seeded) return;
 
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
-    await q('insert into site_settings (key, value) values ($1, $2) on conflict (key) do nothing', [
+    await rawQuery('insert into site_settings (key, value) values ($1, $2) on conflict (key) do nothing', [
       key,
       typeof value === 'string' ? value : JSON.stringify(value),
     ]);
   }
 
   for (const section of HOMEPAGE_SECTIONS) {
-    await q(
+    await rawQuery(
       `insert into homepage_sections (id, section_key, title, visible, sort_order, content)
        values ($1, $2, $3, true, $4, $5) on conflict (section_key) do nothing`,
       [newId(), section.key, section.title, section.sort, JSON.stringify(section.content)],
@@ -748,7 +759,7 @@ async function seed() {
   }
 
   for (const page of DEFAULT_PAGES) {
-    await q(
+    await rawQuery(
       `insert into pages (slug, title, subtitle, body, seo_title, seo_description)
        values ($1, $2, $3, $4, $5, $6) on conflict (slug) do nothing`,
       [
@@ -764,7 +775,7 @@ async function seed() {
 
   let order = 0;
   for (const category of AUDITION_CATEGORIES) {
-    await q(
+    await rawQuery(
       `insert into audition_categories (id, slug, name, sort_order) values ($1, $2, $3, $4)
        on conflict (slug) do nothing`,
       [newId(), category.slug, category.name, order++],
@@ -772,7 +783,7 @@ async function seed() {
   }
 
   for (const audition of SEED_AUDITIONS) {
-    await q(
+    await rawQuery(
       `insert into auditions (id, title, slug, category_slug, description, requirements, eligibility, country,
         opening_date, closing_date, instructions, featured_image, status, featured, application_open, created_at, updated_at)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'published',$13,true,now(),now())
@@ -796,7 +807,7 @@ async function seed() {
   }
 
   for (const article of SEED_NEWS) {
-    await q(
+    await rawQuery(
       `insert into news (id, title, slug, excerpt, body, type, featured_image, published, published_at, created_at, updated_at)
        values ($1,$2,$3,$4,$5,$6,$7,true,now(),now(),now()) on conflict (slug) do nothing`,
       [newId(), article.title, article.slug, article.excerpt, article.body, article.type, '/assets/news-editorial.svg'],
@@ -805,11 +816,11 @@ async function seed() {
 
   let faqOrder = 0;
   for (const [question, answer] of SEED_FAQS) {
-    await q(
+    await rawQuery(
       `insert into faqs (id, question, answer, sort_order, published) values ($1,$2,$3,$4,true)`,
       [newId(), question, answer, faqOrder++],
     );
   }
 
-  await q("insert into site_settings (key, value) values ('seeded', 'true') on conflict (key) do nothing");
+  await rawQuery("insert into site_settings (key, value) values ('seeded', 'true') on conflict (key) do nothing");
 }

@@ -33,24 +33,36 @@ child.stdout.on('data', (chunk) => { logs += chunk.toString(); });
 child.stderr.on('data', (chunk) => { logs += chunk.toString(); });
 
 async function waitForHealth(timeoutMs = 60000) {
-  const deadline = Date.now() + timeoutMs;
+  const started = Date.now();
+  const deadline = started + timeoutMs;
+  let first = null;
   while (Date.now() < deadline) {
-    if (child.exitCode !== null) return null;
+    if (child.exitCode !== null) return { health: null, firstMs: null, firstReady: null };
     try {
       const res = await fetch(`http://127.0.0.1:${PORT}/api/health`);
-      if (res.ok) return await res.json();
+      if (res.ok) {
+        const json = await res.json();
+        if (!first) first = { json, ms: Date.now() - started };
+        if (json.ready === true) {
+          return { health: json, firstMs: first.ms, firstReady: first.json.ready };
+        }
+      }
     } catch {
       // Server not listening yet.
     }
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => setTimeout(resolve, 200));
   }
-  return null;
+  return { health: first?.json ?? null, firstMs: first?.ms ?? null, firstReady: first?.json?.ready ?? null };
 }
 
 try {
-  const health = await waitForHealth();
+  const { health, firstMs, firstReady } = await waitForHealth();
   check('server starts when the Postgres host is unreachable', Boolean(health),
     child.exitCode !== null ? `process exited with code ${child.exitCode}` : 'no health response before timeout');
+  check('binds the port without waiting for the database', firstMs !== null && firstMs < 5000,
+    `first health response after ${firstMs}ms`);
+  check('reports itself as not ready while the database is still connecting', firstReady === false,
+    `first response reported ready=${firstReady}`);
 
   if (health) {
     check('health endpoint answers', health.ok === true);
